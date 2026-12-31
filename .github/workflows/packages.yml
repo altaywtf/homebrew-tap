@@ -18,9 +18,10 @@ jobs:
       changed: ${{ steps.check.outputs.changed }}
       hash: ${{ steps.check.outputs.hash }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: Homebrew/actions/setup-homebrew@adc387859055a3361ce97cd8b835d79563269a3f # 2026.12.21.1
         with:
-          persist-credentials: false
+          stable: true
+          brew-gh-api-token: ""
       - id: check
         env:
           GH_TOKEN: ${{ github.token }}
@@ -34,11 +35,6 @@ jobs:
             bash scripts/releases
           fi
           echo "hash=$(shasum -a 256 Formula/broski.rb Casks/endelito.rb | shasum -a 256 | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
-      - if: steps.check.outputs.hash != ''
-        uses: Homebrew/actions/setup-homebrew@adc387859055a3361ce97cd8b835d79563269a3f # 2026.12.21.1
-        with:
-          stable: true
-          brew-gh-api-token: ""
       - if: steps.check.outputs.hash != ''
         env:
           HOMEBREW_NO_AUTO_UPDATE: "1"

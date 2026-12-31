@@ -1,15 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Use a clean Apple silicon runner. A local tap clone must see pending bumps.
+# setup-homebrew checks out the revision directly into the runner's tap.
 tap=altaywtf/tap
-if [[ ${GITHUB_EVENT_NAME:-} == push ]]; then
-  brew tap "$tap"
-else
-  brew tap "$tap" "$PWD"
-  cp Formula/broski.rb "$(brew --repository "$tap")/Formula/"
-  cp Casks/endelito.rb "$(brew --repository "$tap")/Casks/"
-fi
+test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
 cmp Formula/broski.rb "$(brew --repository "$tap")/Formula/broski.rb"
 cmp Casks/endelito.rb "$(brew --repository "$tap")/Casks/endelito.rb"
 brew install altaywtf/tap/broski
