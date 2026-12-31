@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Use a clean Apple silicon runner. A local tap clone must see pending bumps.
+tap=altaywtf/tap
+if [[ ${GITHUB_EVENT_NAME:-} == push ]]; then
+  brew tap "$tap"
+else
+  brew tap "$tap" "$PWD"
+  cp Formula/broski.rb "$(brew --repository "$tap")/Formula/"
+  cp Casks/endelito.rb "$(brew --repository "$tap")/Casks/"
+fi
+cmp Formula/broski.rb "$(brew --repository "$tap")/Formula/broski.rb"
+cmp Casks/endelito.rb "$(brew --repository "$tap")/Casks/endelito.rb"
+brew install altaywtf/tap/broski
+brew test altaywtf/tap/broski
+brew install --cask altaywtf/tap/endelito
+app=/Applications/Endelito.app
+codesign --verify --deep --strict -R='anchor apple generic and identifier "local.endelito" and certificate leaf[subject.OU] = "54QY62678F"' "$app"
+spctl --assess --type execute --verbose "$app"
+test "$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")" = \
+  "$(awk '$1=="version" {gsub(/"/,"",$2); print $2}' Casks/endelito.rb)"

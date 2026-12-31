@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Let GitHub sign the commit. A retry can reuse the exact tree after a
+# failed PR request, but must never overwrite a contributor's changes.
+repo=$GITHUB_REPOSITORY
+branch="releases/$(git hash-object Formula/broski.rb Casks/endelito.rb | shasum -a 256 | cut -c1-16)"
+title="chore: update Homebrew packages to verified releases"
+if ! git ls-remote --exit-code origin "refs/heads/$branch"; then
+  gh api "repos/$repo/git/refs" -f ref="refs/heads/$branch" -f sha="$GITHUB_SHA"
+fi
+head=$(gh api "repos/$repo/git/ref/heads/$branch" --jq .object.sha)
+if [[ $head == "$GITHUB_SHA" ]]; then
+  jq -n --arg branch "$branch" --arg repo "$repo" --arg sha "$head" --arg title "$title" \
+    --rawfile formula Formula/broski.rb --rawfile cask Casks/endelito.rb '{
+      query: "mutation($input:CreateCommitOnBranchInput!){createCommitOnBranch(input:$input){commit{oid}}}",
+      variables: {input: {
+        branch: {repositoryNameWithOwner:$repo,branchName:$branch},
+        expectedHeadOid:$sha, message:{headline:$title},
+        fileChanges:{additions:[
+          {path:"Formula/broski.rb",contents:($formula|@base64)},
+          {path:"Casks/endelito.rb",contents:($cask|@base64)}
+        ]}
+      }}
+    }' | gh api graphql --input -
+fi
+git fetch origin "refs/heads/$branch"
+git diff --exit-code FETCH_HEAD --
+gh api "repos/$repo/commits/$(git rev-parse FETCH_HEAD)" --jq .commit.verification.verified | grep -x true
+if [[ -z $(gh pr list --head "$branch" --state all --json number --jq '.[].number') ]]; then
+  gh pr create --base main --head "$branch" --title "$title" \
+    --body "Install the latest verified stable releases. [Package checks]($GITHUB_SERVER_URL/$repo/actions/runs/$GITHUB_RUN_ID)"
+fi
