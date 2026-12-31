@@ -1,0 +1,63 @@
+name: Homebrew
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    outputs:
+      changed: ${{ steps.check.outputs.changed }}
+      hash: ${{ steps.check.outputs.hash }}
+    steps:
+      - uses: Homebrew/actions/setup-homebrew@adc387859055a3361ce97cd8b835d79563269a3f # 2026.12.21.1
+        with:
+          stable: true
+          brew-gh-api-token: ""
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ $GITHUB_EVENT_NAME == schedule || $GITHUB_EVENT_NAME == workflow_dispatch ]]; then
+            bash scripts/releases update
+            if git diff --quiet; then exit 0; fi
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+            git diff
+          else
+            bash scripts/releases
+          fi
+          echo "hash=$(shasum -a 256 Formula/broski.rb Casks/endelito.rb | shasum -a 256 | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
+      - if: steps.check.outputs.hash != ''
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+        run: bash scripts/install
+
+  propose:
+    concurrency: propose-stable-releases
+    needs: test
+    if: github.ref == 'refs/heads/main' && needs.test.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED: ${{ needs.test.outputs.hash }}
+        run: |
+          bash scripts/releases update
+          test "$(shasum -a 256 Formula/broski.rb Casks/endelito.rb | shasum -a 256 | cut -d ' ' -f1)" = "$EXPECTED"
+          bash scripts/propose
