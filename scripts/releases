@@ -21,8 +21,8 @@ verify() (
     jq -e --arg asset "$name-{version}-macos-arm64.$suffix" '
       .version == 1 and any(.tracks[]; .name == "stable" and .latest and
         .prefix == "v" and .manifest == "SHA256SUMS" and (.assets | index($asset) != null))'
-  dir=$(mktemp -d)
-  trap 'rm -rf "$dir"' EXIT
+  dir="$stage/$name"
+  mkdir "$dir"
   gh release download "$tag" -R "$repo" -D "$dir" -p SHA256SUMS -p "$asset"
   attest() {
     gh attestation verify "$1" -R "$repo" --deny-self-hosted-runners \
@@ -40,12 +40,22 @@ verify() (
   digest=$(shasum -a 256 "$dir/$asset" | cut -d ' ' -f1)
   grep -Fx "$digest  $asset" "$dir/SHA256SUMS"
   if [[ $version != "$current" ]]; then
-    sed -i.bak -E "s/^  version .*/  version \"$version\"/; s/^  sha256 .*/  sha256 \"$digest\"/" "$file"
-    rm "$file.bak"
+    sed -E "s/^  version .*/  version \"$version\"/; s/^  sha256 .*/  sha256 \"$digest\"/" "$file" > "$stage/$file"
+  else
+    cp "$file" "$stage/$file"
   fi
-  grep -Fx "  sha256 \"$digest\"" "$file"
+  grep -Fx "  version \"$version\"" "$stage/$file"
+  grep -Fx "  sha256 \"$digest\"" "$stage/$file"
 )
 
 mode=${1:-check}
+stage=$(mktemp -d)
+trap 'rm -rf "$stage"' EXIT
+mkdir "$stage/Formula" "$stage/Casks"
 verify broski Formula/broski.rb tar.gz
 verify endelito Casks/endelito.rb zip
+if [[ $mode == update ]]; then
+  for file in Formula/broski.rb Casks/endelito.rb; do
+    cmp -s "$stage/$file" "$file" || cp "$stage/$file" "$file"
+  done
+fi

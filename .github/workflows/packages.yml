@@ -41,6 +41,7 @@ jobs:
         run: bash scripts/install
 
   propose:
+    concurrency: propose-stable-releases
     needs: test
     if: github.ref == 'refs/heads/main' && needs.test.outputs.changed == 'true'
     runs-on: ubuntu-latest
@@ -52,6 +53,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - env:
           GH_TOKEN: ${{ github.token }}
           EXPECTED: ${{ needs.test.outputs.hash }}
