@@ -1,6 +1,6 @@
 cask "endelito" do
-  version "2.0.5"
-  sha256 "f8161da58fce864eeaab09c76b70df7b2cd633cd49ff454b55ee42f824428183"
+  version "2.0.6"
+  sha256 "bf5a7d3310d9fbc7ec980a6a50ff41600ce5d42e7a3afdf72051dd154afae39a"
 
   url "https://github.com/altaywtf/endelito/releases/download/v#{version}/endelito-#{version}-macos-arm64.zip"
   name "Endelito"
