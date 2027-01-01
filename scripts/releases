@@ -1,54 +1,32 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Check the pinned Endelito release by default. Only the scheduled job follows
-# latest. Broski's release workflow verifies and updates its own formula.
-verify() (
-  set -euo pipefail
-  name=$1 file=$2 suffix=$3
-  repo="altaywtf/$name"
-  current=$(awk '$1 == "version" {gsub(/"/,"",$2); print $2}' "$file")
-  tag="v$current"
-  if [[ $mode == update ]]; then
-    tag=$(gh api "repos/$repo/releases/latest" --jq .tag_name)
-  fi
-  [[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
-  version=${tag#v}
-  ruby -e 'abort "Refusing downgrade" if Gem::Version.new(ARGV[0]) < Gem::Version.new(ARGV[1])' "$version" "$current"
-  asset="$name-$version-macos-arm64.$suffix"
-  sha=$(gh api "repos/$repo/commits/$tag" --jq 'select(.commit.verification.verified) | .sha')
-  [[ $sha =~ ^[a-f0-9]{40}$ ]]
-  gh api "repos/$repo/contents/wax.json?ref=$sha" -H 'Accept: application/vnd.github.raw' |
-    jq -e --arg asset "$name-{version}-macos-arm64.$suffix" '
-      .version == 1 and any(.tracks[]; .name == "stable" and .latest and
-        .prefix == "v" and .manifest == "SHA256SUMS" and (.assets | index($asset) != null))'
-  dir="$stage/$name"
-  mkdir "$dir"
-  gh release download "$tag" -R "$repo" -D "$dir" -p SHA256SUMS -p "$asset"
-  attest() {
-    gh attestation verify "$1" -R "$repo" --deny-self-hosted-runners \
-      --signer-workflow "$repo/.github/workflows/release.yml" --source-ref refs/heads/main \
-      --source-digest "$sha" --signer-digest "$sha"
-  }
-  gh release verify-asset "$tag" "$dir/$asset" -R "$repo"
-  gh release verify-asset "$tag" "$dir/SHA256SUMS" -R "$repo"
-  attest "$dir/$asset"
-  digest=$(shasum -a 256 "$dir/$asset" | cut -d ' ' -f1)
-  grep -Fx "$digest  $asset" "$dir/SHA256SUMS"
-  if [[ $version != "$current" ]]; then
-    sed -E "s/^  version .*/  version \"$version\"/; s/^  sha256 .*/  sha256 \"$digest\"/" "$file" > "$stage/$file"
-  else
-    cp "$file" "$stage/$file"
-  fi
-  grep -Fx "  version \"$version\"" "$stage/$file"
-  grep -Fx "  sha256 \"$digest\"" "$stage/$file"
-)
-
-mode=${1:-check}
-stage=$(mktemp -d)
-trap 'rm -rf "$stage"' EXIT
-mkdir "$stage/Casks"
-verify endelito Casks/endelito.rb zip
-if [[ $mode == update ]]; then
-  cmp -s "$stage/Casks/endelito.rb" Casks/endelito.rb || cp "$stage/Casks/endelito.rb" Casks/endelito.rb
-fi
+# Verify the pinned Endelito release: signed tag commit, wax manifest, release
+# assets and build attestation. Releases update the cask themselves.
+repo=altaywtf/endelito
+file=Casks/endelito.rb
+current=$(awk '$1 == "version" {gsub(/"/,"",$2); print $2}' "$file")
+tag="v$current"
+[[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+asset="endelito-$current-macos-arm64.zip"
+sha=$(gh api "repos/$repo/commits/$tag" --jq 'select(.commit.verification.verified) | .sha')
+[[ $sha =~ ^[a-f0-9]{40}$ ]]
+gh api "repos/$repo/contents/wax.json?ref=$sha" -H 'Accept: application/vnd.github.raw' |
+  jq -e --arg asset "endelito-{version}-macos-arm64.zip" '
+    .version == 1 and any(.tracks[]; .name == "stable" and .latest and
+      .prefix == "v" and .manifest == "SHA256SUMS" and (.assets | index($asset) != null))'
+dir=$(mktemp -d)
+trap 'rm -rf "$dir"' EXIT
+gh release download "$tag" -R "$repo" -D "$dir" -p SHA256SUMS -p "$asset"
+attest() {
+  gh attestation verify "$1" -R "$repo" --deny-self-hosted-runners \
+    --signer-workflow "$repo/.github/workflows/release.yml" --source-ref refs/heads/main \
+    --source-digest "$sha" --signer-digest "$sha"
+}
+gh release verify-asset "$tag" "$dir/$asset" -R "$repo"
+gh release verify-asset "$tag" "$dir/SHA256SUMS" -R "$repo"
+attest "$dir/$asset"
+digest=$(shasum -a 256 "$dir/$asset" | cut -d ' ' -f1)
+grep -Fx "$digest  $asset" "$dir/SHA256SUMS"
+grep -Fx "  version \"$current\"" "$file"
+grep -Fx "  sha256 \"$digest\"" "$file"

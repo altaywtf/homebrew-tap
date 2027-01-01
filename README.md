@@ -30,14 +30,10 @@ brew upgrade --cask altaywtf/tap/endelito
 
 ## Release checks
 
-**Broski:** its release workflow updates the formula. It pushes a signed
-candidate, waits for [Verify](.github/workflows/verify.yml) to install it here,
-then moves `main` forward. The release run fails if the tap doesn't end up on
-the new version.
-
-**Endelito:** every six hours the same workflow checks the latest release. It
-verifies the signed commit, checksum and build attestation, tests the install
-and opens an update PR. Use **Run workflow** on `main` to check sooner.
+Broski's and Endelito's release workflows update this tap themselves. Each
+pushes a signed candidate, waits for [Verify](.github/workflows/verify.yml) to
+install it here, then moves `main` forward. The release run fails if the tap
+doesn't end up on the new version.
 
 With an authenticated GitHub CLI, run `bash scripts/releases` to verify the
 pinned Endelito release. `bash scripts/install` installs both packages on a
