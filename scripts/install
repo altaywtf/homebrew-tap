@@ -6,6 +6,9 @@ tap=altaywtf/tap
 test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
 cmp Formula/broski.rb "$(brew --repository "$tap")/Formula/broski.rb"
 cmp Casks/endelito.rb "$(brew --repository "$tap")/Casks/endelito.rb"
+brew style "$tap"
+brew readall --os=all --arch=all "$tap"
+brew audit --strict --online --formula altaywtf/tap/broski
 brew install altaywtf/tap/broski
 brew test altaywtf/tap/broski
 brew install --cask altaywtf/tap/endelito
