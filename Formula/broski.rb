@@ -22,6 +22,6 @@ class Broski < Formula
 
   test do
     assert_equal "broski #{version}", shell_output("#{bin}/broski --version").strip
-    assert_path_exists share/"broski/server.js"
+    assert_path_exists pkgshare/"server.js"
   end
 end
