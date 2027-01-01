@@ -1,8 +1,8 @@
 class Broski < Formula
   desc "Keep personal responsibilities across OpenCode sessions"
   homepage "https://github.com/altaywtf/broski"
-  url "https://github.com/altaywtf/broski/archive/refs/tags/v0.3.0.tar.gz"
-  sha256 "26801e9d9e694a8515610083ef09b1895aa5a1dec65c2d8dbf6ba3f03fc62703"
+  url "https://github.com/altaywtf/broski/archive/refs/tags/v0.4.0.tar.gz"
+  sha256 "949eb9bb719a83c1a2bb48c9c9f845a30cbd769cb56ee9765e94c79f191bb565"
   license "MIT"
 
   depends_on arch: :arm64
@@ -10,8 +10,8 @@ class Broski < Formula
 
   on_macos do
     on_arm do
-      url "https://github.com/altaywtf/broski/releases/download/v0.3.0/broski-0.3.0-macos-arm64.tar.gz"
-      sha256 "8e287501a33881a8a8de1f45dceafdefb6f5d5efee0edefec6cd4dacd423d651"
+      url "https://github.com/altaywtf/broski/releases/download/v0.4.0/broski-0.4.0-macos-arm64.tar.gz"
+      sha256 "12dddc94632b6d462a2060deb7eea2a94c91df23ba144bb64d8b1ef072078429"
     end
   end
 
