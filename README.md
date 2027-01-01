@@ -30,16 +30,15 @@ brew upgrade --cask altaywtf/tap/endelito
 
 ## Release checks
 
-Every six hours, the [Homebrew workflow](https://github.com/altaywtf/homebrew-tap/actions/workflows/packages.yml)
-checks the latest stable GitHub releases against each project's Wax track.
-It verifies the signed source commit, immutable release assets, SHA-256
-checksums and GitHub build attestations. Broski has an ad hoc signature.
-Endelito has a notarized Developer ID signature.
+**Broski:** its release workflow updates the formula. It pushes a signed
+candidate, waits for [Verify](.github/workflows/verify.yml) to install it here,
+then moves `main` forward. The release run fails if the tap doesn't end up on
+the new version.
 
-On a version change, a macOS runner tests both installs before a separate
-job opens a signed update PR for review. The workflow never approves or
-merges PRs. Use **Run workflow** on `main` to check again.
+**Endelito:** every six hours the same workflow checks the latest release. It
+verifies the signed commit, checksum and build attestation, tests the install
+and opens an update PR. Use **Run workflow** on `main` to check sooner.
 
 With an authenticated GitHub CLI, run `bash scripts/releases` to verify the
-pinned versions or `bash scripts/releases update` to prepare local updates.
-`bash scripts/install` installs both packages on a clean Apple silicon runner.
+pinned Endelito release. `bash scripts/install` installs both packages on a
+clean Apple silicon runner.

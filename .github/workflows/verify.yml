@@ -1,8 +1,9 @@
-name: Homebrew
+name: Verify
 on:
   pull_request:
   push:
-    branches: [main]
+    # Releases push a candidate here and wait for this workflow before updating main.
+    branches: [main, "homebrew-candidate/**"]
   schedule:
     - cron: "17 */6 * * *"
   workflow_dispatch:
@@ -38,6 +39,7 @@ jobs:
       - if: steps.check.outputs.hash != ''
         env:
           HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_GITHUB_API_TOKEN: ${{ github.token }}
         run: bash scripts/install
 
   propose:

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Check the pinned releases by default. Only the scheduled job follows latest.
+# Check the pinned Endelito release by default. Only the scheduled job follows
+# latest. Broski's release workflow verifies and updates its own formula.
 verify() (
   set -euo pipefail
   name=$1 file=$2 suffix=$3
@@ -32,11 +33,6 @@ verify() (
   gh release verify-asset "$tag" "$dir/$asset" -R "$repo"
   gh release verify-asset "$tag" "$dir/SHA256SUMS" -R "$repo"
   attest "$dir/$asset"
-  if [[ $name == broski ]]; then
-    attest "$dir/SHA256SUMS"
-    tar -xOzf "$dir/$asset" bin/broski > "$dir/broski"
-    attest "$dir/broski"
-  fi
   digest=$(shasum -a 256 "$dir/$asset" | cut -d ' ' -f1)
   grep -Fx "$digest  $asset" "$dir/SHA256SUMS"
   if [[ $version != "$current" ]]; then
@@ -51,11 +47,8 @@ verify() (
 mode=${1:-check}
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
-mkdir "$stage/Formula" "$stage/Casks"
-verify broski Formula/broski.rb tar.gz
+mkdir "$stage/Casks"
 verify endelito Casks/endelito.rb zip
 if [[ $mode == update ]]; then
-  for file in Formula/broski.rb Casks/endelito.rb; do
-    cmp -s "$stage/$file" "$file" || cp "$stage/$file" "$file"
-  done
+  cmp -s "$stage/Casks/endelito.rb" Casks/endelito.rb || cp "$stage/Casks/endelito.rb" Casks/endelito.rb
 fi
